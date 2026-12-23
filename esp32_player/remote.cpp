@@ -2,6 +2,7 @@
 
 #include "app_config.h"
 #include "playback.h"
+#include "press_trigger.h"
 
 #include <Arduino.h>
 #include <esp_gap_ble_api.h>
@@ -19,12 +20,10 @@ namespace {
 // ため、コールバック内では開始しない。
 struct RemoteState {
   esp_bd_addr_t   address;
-  uint8_t         addressType      = 0;
-  volatile bool   found            = false;
-  esp_hidh_dev_t* device           = nullptr;
-  bool            connectedBefore = false;
-  uint32_t        wakePlaybackAt   = 0;
-  bool            lastPressed      = false;
+  uint8_t         addressType = 0;
+  volatile bool   found       = false;
+  esp_hidh_dev_t* device      = nullptr;
+  PressTrigger    trigger{WAKE_PRESS_GUARD_MS};
 };
 
 RemoteState remote;
@@ -117,13 +116,10 @@ void hidhCallback(void* arg, esp_event_base_t base, int32_t id, void* data) {
       if (event->open.status == ESP_OK) {
         Serial.printf("リモコン接続 %s\n",
                       esp_hidh_dev_name_get(event->open.dev));
-        // 最初の接続は鳴らさず、一度切れた後の再接続だけを押下とみなす。
-        if (remote.connectedBefore) {
+        if (remote.trigger.connected(millis())) {
           triggerPlayback();
-          remote.wakePlaybackAt = millis();
           Serial.println("再接続を押下とみなして再生");
         }
-        remote.connectedBefore = true;
       } else {
         Serial.println("リモコン接続失敗、再スキャン");
         remote.device = nullptr;
@@ -138,21 +134,23 @@ void hidhCallback(void* arg, esp_event_base_t base, int32_t id, void* data) {
                                           event->input.length);
       printInputReport(event);
 
-      if (pressed && !remote.lastPressed) {
-        if (remote.wakePlaybackAt != 0 &&
-            millis() - remote.wakePlaybackAt < WAKE_PRESS_GUARD_MS) {
-          Serial.println("起こした押下は再生済みなので無視");
-        } else {
+      switch (remote.trigger.report(pressed, millis())) {
+        case PressTrigger::Result::Play:
           triggerPlayback();
           Serial.println("再生");
-        }
+          break;
+        case PressTrigger::Result::AlreadyPlayed:
+          Serial.println("起こした押下は再生済みなので無視");
+          break;
+        case PressTrigger::Result::None:
+          break;
       }
-      remote.lastPressed = pressed;
       break;
     }
 
     case ESP_HIDH_CLOSE_EVENT:
       Serial.println("リモコン切断、再スキャン");
+      remote.trigger.disconnected();
       esp_hidh_dev_free(event->close.dev);
       remote.device = nullptr;
       restartScan();

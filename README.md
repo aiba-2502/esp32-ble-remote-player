@@ -39,6 +39,8 @@ Bluetooth API や再接続の挙動が変わる可能性がある。
 | `esp32_player/playback.{h,cpp}` | PCM 再生と待機信号を生成する |
 | `esp32_player/speaker.{h,cpp}` | A2DP 接続、音量、再接続を管理する |
 | `esp32_player/remote.{h,cpp}` | BLE スキャン、HID 接続、押下を処理する |
+| `esp32_player/press_trigger.h` | 接続と入力から、鳴らすかどうかを決める |
+| `esp32_player/tests/` | PC 上で動かすテスト。書き込むプログラムには入らない |
 | `esp32_player/sound.h` | WAV から生成した PCM データ。手作業で編集・整形しない |
 
 ## 動作の流れ
@@ -153,6 +155,13 @@ ESP32 はスケッチの書き込み後やシリアル記録用のリセット�
 - `playback.cpp` は A2DP へ音声または待機信号を渡す
 - `speaker.cpp` はスピーカーの状態を保持する
 - `remote.cpp` は BLE コールバックとリモコンの状態を保持する
+
+押下の判定は実機なしでテストできる。
+
+```sh
+c++ -std=c++17 -o /tmp/press_trigger_test esp32_player/tests/press_trigger_test.cpp
+/tmp/press_trigger_test
+```
 
 ## 音量
 
