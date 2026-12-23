@@ -32,12 +32,12 @@ Bluetooth API や再接続の挙動が変わる可能性がある。
 
 | ファイル | 役割 |
 |---|---|
-| `ble_remote_player/ble_remote_player.ino` | `setup()` と `loop()` の実行順を管理する |
-| `ble_remote_player/app_config.h` | 機器名、音量、待ち時間などの設定値 |
-| `ble_remote_player/playback.{h,cpp}` | PCM 再生と待機信号を生成する |
-| `ble_remote_player/speaker.{h,cpp}` | A2DP 接続、音量、再接続を管理する |
-| `ble_remote_player/remote.{h,cpp}` | BLE スキャン、HID 接続、押下を処理する |
-| `ble_remote_player/sound.h` | WAV から生成した PCM データ。手作業で編集・整形しない |
+| `esp32_player/esp32_player.ino` | `setup()` と `loop()` の実行順を管理する |
+| `esp32_player/app_config.h` | 機器名、音量、待ち時間などの設定値 |
+| `esp32_player/playback.{h,cpp}` | PCM 再生と待機信号を生成する |
+| `esp32_player/speaker.{h,cpp}` | A2DP 接続、音量、再接続を管理する |
+| `esp32_player/remote.{h,cpp}` | BLE スキャン、HID 接続、押下を処理する |
+| `esp32_player/sound.h` | WAV から生成した PCM データ。手作業で編集・整形しない |
 
 ## 動作の流れ
 
@@ -84,7 +84,7 @@ Classic の探索と BLE スキャンを同時に走らせると競合するた�
 
 1. ボードマネージャーから Arduino ESP32 core 3.3.12 をインストールする
 2. ライブラリマネージャーから ESP32-A2DP 1.8.11 をインストールする
-3. `ble_remote_player/ble_remote_player.ino` を Arduino IDE で開く
+3. `esp32_player/esp32_player.ino` を Arduino IDE で開く
 4. **ツール > Partition Scheme > Huge APP (3MB No OTA/1MB SPIFFS)** にする
 5. リモコンをスマホなど他の機器から削除し、ペアリングモードにする
 6. スピーカーをペアリングモードにする
@@ -137,7 +137,7 @@ ESP32 はスケッチの書き込み後やシリアル記録用のリセット�
 
 ## コードの構成
 
-`ble_remote_player.ino` は次の処理を順に呼ぶだけにし、詳細を役割別のファイルへ
+`esp32_player.ino` は次の処理を順に呼ぶだけにし、詳細を役割別のファイルへ
 分けている。
 
 | 関数 | 役割 |
@@ -300,13 +300,13 @@ Arduino ESP32 core 3.3.12 の prebuilt ライブラリでは Classic Bluetooth �
 `ble_mouse_player` と同じ。16bit PCM 44100 Hz の WAV を置いて次を実行する。
 
 ```sh
-python3 wav2header.py my_sound.wav ble_remote_player/sound.h
+python3 wav2header.py my_sound.wav esp32_player/sound.h
 ```
 
 `wav2header.py` と元の WAV はリポジトリに含めていない。スクリプトは
 `ble_mouse_player` のものと同一なので、そちらからコピーして使う。
 
-同梱の `ble_remote_player/sound.h` は `family-mart_3.wav` (8.97 秒) から
+同梱の `esp32_player/sound.h` は `family-mart_3.wav` (8.97 秒) から
 加工なしで生成した。
 395718 サンプル、フラッシュ 791436 バイト。元の音源が RMS -10.3 dBFS と十分な
 音量なので、`--drive` はかけていない。かけると 3.0 で 2.5% のサンプルが潰れる。
