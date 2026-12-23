@@ -1,10 +1,10 @@
 #include "remote.h"
 
 #include "app_config.h"
-#include "playback.h"
 #include "press_trigger.h"
 
 #include <Arduino.h>
+#include <atomic>
 #include <esp_gap_ble_api.h>
 #include <esp_gattc_api.h>
 #include <esp_hid_common.h>
@@ -27,6 +27,9 @@ struct RemoteState {
 };
 
 RemoteState remote;
+
+// HID のタスクから loop() へ押下を渡す。
+std::atomic<bool> pressPending{false};
 
 void restartScan() {
   remote.found = false;
@@ -117,7 +120,7 @@ void hidhCallback(void* arg, esp_event_base_t base, int32_t id, void* data) {
         Serial.printf("リモコン接続 %s\n",
                       esp_hidh_dev_name_get(event->open.dev));
         if (remote.trigger.connected(millis())) {
-          triggerPlayback();
+          pressPending = true;
           Serial.println("再接続を押下とみなして再生");
         }
       } else {
@@ -136,7 +139,7 @@ void hidhCallback(void* arg, esp_event_base_t base, int32_t id, void* data) {
 
       switch (remote.trigger.report(pressed, millis())) {
         case PressTrigger::Result::Play:
-          triggerPlayback();
+          pressPending = true;
           Serial.println("再生");
           break;
         case PressTrigger::Result::AlreadyPlayed:
@@ -214,4 +217,8 @@ void updateRemote() {
     Serial.println("接続要求に失敗、再スキャン");
     restartScan();
   }
+}
+
+bool consumeRemotePress() {
+  return pressPending.exchange(false);
 }

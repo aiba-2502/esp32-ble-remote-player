@@ -146,9 +146,10 @@ ESP32 はスケッチの書き込み後やシリアル記録用のリセット�
 
 | 関数 | 役割 |
 |---|---|
-| `updateSpeaker()` | A2DP の接続状態、音量、押下時の再接続を処理する |
+| `updateSpeaker()` | A2DP の接続状態と音量を処理する |
 | `startRemoteWhenReady()` | A2DP 接続後、またはタイムアウト後に BLE を開始する |
 | `updateRemote()` | スキャン結果を HID 接続へ引き渡す |
+| `consumeRemotePress()` | 押下があれば、再生とスピーカーの再接続を要求する |
 
 非同期処理は用途ごとに分かれている。
 

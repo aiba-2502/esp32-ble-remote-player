@@ -2,3 +2,4 @@
 
 void startRemote();
 void updateRemote();
+bool consumeRemotePress();

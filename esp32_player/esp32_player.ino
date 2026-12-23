@@ -42,6 +42,11 @@ void loop() {
   startRemoteWhenReady();
   updateRemote();
 
+  if (consumeRemotePress()) {
+    requestPlayback();
+    reconnectSpeakerIfNeeded();
+  }
+
   digitalWrite(LED_PIN, isPlaybackActive() ? HIGH : LOW);
   delay(10);
 }

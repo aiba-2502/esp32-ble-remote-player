@@ -15,7 +15,6 @@ namespace {
 // 両方から書き換えると、押下による巻き戻しが音声側の書き込みで消える。
 std::atomic<bool> playRequested{false};
 std::atomic<bool> playing{false};
-std::atomic<bool> pressPending{false};
 
 static_assert(SOUND_SAMPLE_RATE % KEEPALIVE_HZ == 0,
               "1 周期がサンプル数で割り切れないと波形の継ぎ目でノイズが出る");
@@ -28,9 +27,8 @@ void printPlaybackInfo() {
                 SOUND_FRAMES / static_cast<float>(SOUND_SAMPLE_RATE));
 }
 
-void triggerPlayback() {
+void requestPlayback() {
   playRequested = true;
-  pressPending  = true;
 }
 
 int32_t getFrames(Frame* frame, int32_t frameCount) {
@@ -57,8 +55,4 @@ int32_t getFrames(Frame* frame, int32_t frameCount) {
 
 bool isPlaybackActive() {
   return playRequested || playing;
-}
-
-bool consumePlaybackRequest() {
-  return pressPending.exchange(false);
 }

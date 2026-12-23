@@ -48,17 +48,6 @@ void setVolumeWhenReady() {
   Serial.printf("音量 %u\n", VOLUME);
 }
 
-void reconnectAfterPress() {
-  if (!consumePlaybackRequest()) return;
-
-  esp_bd_addr_t* last = a2dpSource.get_last_peer_address();
-  static const esp_bd_addr_t none = {};
-  if (!speaker.connected && memcmp(*last, none, sizeof(none)) != 0) {
-    Serial.println("スピーカー未接続、接続を試みる");
-    a2dpSource.connect_to(*last);
-  }
-}
-
 }  // namespace
 
 void startSpeaker() {
@@ -73,7 +62,15 @@ void startSpeaker() {
 void updateSpeaker() {
   updateConnection();
   setVolumeWhenReady();
-  reconnectAfterPress();
+}
+
+void reconnectSpeakerIfNeeded() {
+  esp_bd_addr_t* last = a2dpSource.get_last_peer_address();
+  static const esp_bd_addr_t none = {};
+  if (!speaker.connected && memcmp(*last, none, sizeof(none)) != 0) {
+    Serial.println("スピーカー未接続、接続を試みる");
+    a2dpSource.connect_to(*last);
+  }
 }
 
 bool isSpeakerConnected() {

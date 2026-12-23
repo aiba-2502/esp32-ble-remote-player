@@ -6,6 +6,5 @@ struct Frame;
 
 int32_t getFrames(Frame* frame, int32_t frameCount);
 void printPlaybackInfo();
-void triggerPlayback();
+void requestPlayback();
 bool isPlaybackActive();
-bool consumePlaybackRequest();
