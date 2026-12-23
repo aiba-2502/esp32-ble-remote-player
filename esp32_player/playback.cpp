@@ -6,17 +6,16 @@
 #include "BluetoothA2DPSource.h"
 
 #include <Arduino.h>
+#include <atomic>
 #include <math.h>
 
 namespace {
 
-struct PlaybackState {
-  volatile bool     playing      = false;
-  volatile uint32_t position     = 0;
-  volatile bool     pressPending = false;
-};
-
-PlaybackState playback;
+// 押下を受けるタスクは要求を出すだけにし、再生位置は音声タスクだけが変更する。
+// 両方から書き換えると、押下による巻き戻しが音声側の書き込みで消える。
+std::atomic<bool> playRequested{false};
+std::atomic<bool> playing{false};
+std::atomic<bool> pressPending{false};
 
 static_assert(SOUND_SAMPLE_RATE % KEEPALIVE_HZ == 0,
               "1 周期がサンプル数で割り切れないと波形の継ぎ目でノイズが出る");
@@ -30,39 +29,36 @@ void printPlaybackInfo() {
 }
 
 void triggerPlayback() {
-  playback.position     = 0;
-  playback.playing      = true;
-  playback.pressPending = true;
+  playRequested = true;
+  pressPending  = true;
 }
 
 int32_t getFrames(Frame* frame, int32_t frameCount) {
-  static const uint32_t period = SOUND_SAMPLE_RATE / KEEPALIVE_HZ;
-  static uint32_t       phase  = 0;
+  static const uint32_t period   = SOUND_SAMPLE_RATE / KEEPALIVE_HZ;
+  static uint32_t       phase    = 0;
+  static uint32_t       position = SOUND_FRAMES;
+
+  if (playRequested.exchange(false)) position = 0;
 
   for (int32_t i = 0; i < frameCount; i++) {
-    uint32_t pos = playback.position;
-    int16_t  value;
-    if (playback.playing && pos < SOUND_FRAMES) {
-      value             = soundData[pos];
-      playback.position = pos + 1;
+    int16_t value;
+    if (position < SOUND_FRAMES) {
+      value = soundData[position++];
     } else {
-      playback.playing = false;
       value = KEEPALIVE_AMPLITUDE * sinf(2.0f * PI * phase / period);
       phase = (phase + 1) % period;
     }
     frame[i].channel1 = value;
     frame[i].channel2 = value;
   }
+  playing = position < SOUND_FRAMES;
   return frameCount;
 }
 
 bool isPlaybackActive() {
-  return playback.playing;
+  return playRequested || playing;
 }
 
 bool consumePlaybackRequest() {
-  if (!playback.pressPending) return false;
-
-  playback.pressPending = false;
-  return true;
+  return pressPending.exchange(false);
 }
