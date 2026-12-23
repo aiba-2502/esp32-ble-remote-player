@@ -1,13 +1,11 @@
-//! 音源と待機信号を ALSA へ流し続ける。
+//! 音源と待機信号を生成し、ALSA へ流し続ける。
 
+use crate::sound::Sound;
 use alsa::pcm::{Access, Format, HwParams, PCM};
 use alsa::{Direction, ValueOr};
 use std::f32::consts::TAU;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
-
-// ESP32 版と同じ音源を使う。
-const SOUND_H: &str = include_str!("../../esp32_player/sound.h");
 
 // 無音が続くとアンプをミュートするスピーカー (C06) で、再生の頭が消えるのを防ぐ。
 const KEEPALIVE_HZ: u32 = 30;
@@ -16,35 +14,6 @@ const KEEPALIVE_AMPLITUDE: f32 = 100.0; // 約 -50 dBFS。0 で完全な無音
 const BUFFER_US: u32 = 100_000;
 const PERIOD_US: u32 = 20_000;
 const REOPEN_DELAY: Duration = Duration::from_secs(2);
-
-pub struct Sound {
-    pub rate: u32,
-    pub samples: Vec<i16>,
-}
-
-pub fn load_sound() -> Sound {
-    parse_sound(SOUND_H).expect("sound.h の形式が wav2header.py の出力と違う")
-}
-
-fn parse_sound(header: &str) -> Option<Sound> {
-    let number = |name: &str| -> Option<u32> {
-        let (_, rest) = header.split_once(&format!("{name} = "))?;
-        rest.split_once(';')?.0.trim().parse().ok()
-    };
-    let (_, body) = header.split_once("soundData[SOUND_FRAMES] = {")?;
-    let samples = body
-        .split_once('}')?
-        .0
-        .split(',')
-        .map(str::trim)
-        .filter(|value| !value.is_empty())
-        .map(|value| value.parse().ok())
-        .collect::<Option<Vec<i16>>>()?;
-
-    let rate = number("SOUND_SAMPLE_RATE")?;
-    let valid = rate > 0 && samples.len() == number("SOUND_FRAMES")? as usize;
-    valid.then_some(Sound { rate, samples })
-}
 
 struct Playback<'a> {
     sound: &'a Sound,
@@ -130,20 +99,6 @@ pub fn run(device: &str, sound: &Sound, request: &AtomicBool) {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn bundled_sound_is_valid() {
-        let sound = load_sound();
-        assert_eq!(sound.rate, 44100);
-        assert_eq!(sound.samples[..3], [203, 144, -55]);
-    }
-
-    #[test]
-    fn rejects_truncated_sound() {
-        let header = "SOUND_SAMPLE_RATE = 44100; SOUND_FRAMES = 3; \
-                      soundData[SOUND_FRAMES] = { 1,2, };";
-        assert!(parse_sound(header).is_none());
-    }
 
     #[test]
     fn plays_once_and_restarts_from_the_top() {

@@ -2,6 +2,7 @@
 
 mod playback;
 mod remote;
+mod sound;
 
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
@@ -17,7 +18,7 @@ fn main() {
     let remote_name = env_or("REMOTE_NAME", "vyviyon");
     let audio_device = env_or("AUDIO_DEVICE", "pulse");
 
-    let sound = playback::load_sound();
+    let sound = sound::load();
     println!(
         "音源 {} フレーム / 約 {:.1} 秒",
         sound.samples.len(),
