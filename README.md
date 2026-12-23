@@ -6,6 +6,8 @@ BLE シャッターリモコン `vyviyon` のボタンを押すと、A2DP 接続
 ESP32 を Classic Bluetooth の A2DP ソースと BLE HID ホストとして同時に動かす。
 配線は不要で、GPIO 2 のオンボード LED が再生中に点灯する。
 
+Linux PC で動かす版は [`linux_player/`](linux_player/README.md) にある。
+
 ## 動作環境
 
 ### ハードウェア

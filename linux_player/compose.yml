@@ -1,0 +1,50 @@
+services:
+  player:
+    build:
+      context: ..
+      dockerfile: linux_player/Dockerfile
+    init: true
+    restart: unless-stopped
+    # 音声サーバーに繋げるよう、ログインユーザーと同じ UID で動かす
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+    group_add:
+      - "${INPUT_GID:-996}"
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+      # Ubuntu などの既定プロファイルは BlueZ との D-Bus 通信を拒否する
+      - apparmor=unconfined
+    network_mode: none
+    environment:
+      REMOTE_NAME: ${REMOTE_NAME:-vyviyon}
+      PULSE_SERVER: unix:/run/user/${HOST_UID:-1000}/pulse/native
+    # リモコンの入力デバイスは接続のたびに現れるので、番号を固定せず全体を渡す
+    device_cgroup_rules:
+      - "c 13:* rw"
+    volumes:
+      - /dev/input:/dev/input
+      - /run/dbus:/run/dbus:ro
+      # rslave: コンテナより後にログインセッションが始まってもソケットが見える
+      - type: bind
+        source: /run/user
+        target: /run/user
+        read_only: true
+        bind:
+          propagation: rslave
+
+  dev:
+    profiles: [dev]
+    build:
+      context: ..
+      dockerfile: linux_player/Dockerfile
+      target: dev
+    environment:
+      CARGO_TARGET_DIR: /target
+    volumes:
+      - ..:/work
+      - cargo-target:/target
+      - cargo-registry:/usr/local/cargo/registry
+
+volumes:
+  cargo-target:
+  cargo-registry:
