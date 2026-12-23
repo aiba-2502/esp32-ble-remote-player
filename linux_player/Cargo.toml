@@ -8,3 +8,7 @@ publish = false
 alsa = "0.12"
 evdev = "0.13"
 zbus = "5"
+
+# 1 つのスレッドだけ止まったまま動き続けず、コンテナの再起動に任せる。
+[profile.release]
+panic = "abort"

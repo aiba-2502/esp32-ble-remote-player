@@ -7,16 +7,12 @@ mod sound;
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
 
-fn env_or(name: &str, default: &str) -> String {
-    std::env::var(name)
-        .ok()
-        .filter(|value| !value.is_empty())
-        .unwrap_or_else(|| default.to_string())
-}
-
 fn main() {
-    let remote_name = env_or("REMOTE_NAME", "vyviyon");
-    let audio_device = env_or("AUDIO_DEVICE", "pulse");
+    // 空の名前は全ての入力デバイスに一致し、キーボードまで占有してしまう。
+    let remote_name = std::env::var("REMOTE_NAME")
+        .ok()
+        .filter(|name| !name.is_empty())
+        .unwrap_or_else(|| "vyviyon".to_string());
 
     let sound = sound::load();
     println!(
@@ -27,10 +23,6 @@ fn main() {
 
     let play_request = Arc::new(AtomicBool::new(false));
     let request = play_request.clone();
-    std::thread::spawn(move || {
-        remote::run(&remote_name, &request);
-        // 入力側だけ止まったまま動き続けず、コンテナの再起動に任せる。
-        std::process::exit(1);
-    });
-    playback::run(&audio_device, &sound, &play_request);
+    std::thread::spawn(move || remote::run(&remote_name, &request));
+    playback::run(&sound, &play_request);
 }

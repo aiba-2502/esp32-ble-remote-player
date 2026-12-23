@@ -13,6 +13,8 @@ const KEEPALIVE_AMPLITUDE: f32 = 100.0; // 約 -50 dBFS。0 で完全な無音
 
 const BUFFER_US: u32 = 100_000;
 const PERIOD_US: u32 = 20_000;
+// ホストの PipeWire / PulseAudio へ流す ALSA デバイス。
+const DEVICE: &str = "pulse";
 const REOPEN_DELAY: Duration = Duration::from_secs(2);
 
 struct Playback<'a> {
@@ -48,8 +50,8 @@ impl<'a> Playback<'a> {
     }
 }
 
-fn open(device: &str, rate: u32) -> alsa::Result<PCM> {
-    let pcm = PCM::new(device, Direction::Playback, false)?;
+fn open(rate: u32) -> alsa::Result<PCM> {
+    let pcm = PCM::new(DEVICE, Direction::Playback, false)?;
     {
         let params = HwParams::any(&pcm)?;
         params.set_access(Access::RWInterleaved)?;
@@ -64,10 +66,10 @@ fn open(device: &str, rate: u32) -> alsa::Result<PCM> {
     Ok(pcm)
 }
 
-fn stream(device: &str, playback: &mut Playback, request: &AtomicBool) -> alsa::Result<()> {
-    let pcm = open(device, playback.sound.rate)?;
+fn stream(playback: &mut Playback, request: &AtomicBool) -> alsa::Result<()> {
+    let pcm = open(playback.sound.rate)?;
     let io = pcm.io_i16()?;
-    println!("音声出力 開始 ({device})");
+    println!("音声出力 開始");
 
     let mut frames = vec![0; playback.sound.rate as usize / 100];
     loop {
@@ -86,10 +88,10 @@ fn stream(device: &str, playback: &mut Playback, request: &AtomicBool) -> alsa::
     }
 }
 
-pub fn run(device: &str, sound: &Sound, request: &AtomicBool) {
+pub fn run(sound: &Sound, request: &AtomicBool) {
     let mut playback = Playback::new(sound);
     loop {
-        if let Err(error) = stream(device, &mut playback, request) {
+        if let Err(error) = stream(&mut playback, request) {
             eprintln!("音声出力 失敗、再接続する: {error}");
         }
         std::thread::sleep(REOPEN_DELAY);

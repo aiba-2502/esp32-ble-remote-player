@@ -16,7 +16,7 @@ services:
       - apparmor=unconfined
     network_mode: none
     environment:
-      REMOTE_NAME: ${REMOTE_NAME:-vyviyon}
+      REMOTE_NAME: ${REMOTE_NAME:-}
       PULSE_SERVER: unix:/run/user/${HOST_UID:-1000}/pulse/native
     # リモコンの入力デバイスは接続のたびに現れるので、番号を固定せず全体を渡す
     device_cgroup_rules:
