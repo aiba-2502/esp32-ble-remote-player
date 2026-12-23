@@ -9,7 +9,6 @@
 #include <esp_gattc_api.h>
 #include <esp_hid_common.h>
 #include <esp_hidh.h>
-#include <esp_hidh_bluedroid.h>
 #include <esp_hidh_gattc.h>
 #include <string.h>
 #include <strings.h>
